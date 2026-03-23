@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SWATHI BDY DAIRY - All Pages Fixed</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Patrick+Hand&family=EB+Garamond:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030308;
+            --paper: #fdfaf0;
+            --golden: linear-gradient(45deg, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: var(--bg);
+            background-image: radial-gradient(circle at center, #1a2a3a 0%, #030308 100%);
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+            font-family: 'Patrick Hand', cursive;
+            perspective: 3000px;
+        }
+
+        .wrapper {
+            width: 350px; height: 500px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.5s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        .wrapper.opened { transform: translateX(150px); }
+
+        .book { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+
+        .spiral-rings {
+            position: absolute; left: -18px; top: 0; width: 40px; height: 100%;
+            z-index: 10000; pointer-events: none;
+            background-image: linear-gradient(to bottom, transparent, transparent 15px, #dcdcdc 15px, #888 17px, #dcdcdc 19px, #888 20px);
+            background-size: 100% 25px;
+        }
+
+        .page {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            background-color: var(--paper);
+            padding: 40px 25px 30px 75px; box-sizing: border-box;
+            transform-origin: left center;
+            border-radius: 2px 15px 15px 2px;
+            /* Ultra smooth and slow flip */
+            transition: transform 1.2s cubic-bezier(0.45, 0, 0.55, 1), box-shadow 1.2s ease;
+            backface-visibility: hidden;
+            transform-style: preserve-3d;
+            box-shadow: inset 15px 0 30px rgba(0,0,0,0.05), 2px 2px 10px rgba(0,0,0,0.2);
+            pointer-events: none; /* Initially disabled */
+        }
+
+        /* Active page logic: Only current page is clickable */
+        .page.active { pointer-events: auto; }
+
+        .page.flipped {
+            transform: rotateY(-180deg);
+            box-shadow: -20px 15px 50px rgba(0,0,0,0.5);
+        }
+
+        .page-backside {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            background-color: #fefcf5;
+            transform: rotateY(180deg);
+            backface-visibility: hidden;
+            border-radius: 15px 2px 2px 15px;
+            padding: 40px 75px 30px 25px; box-sizing: border-box;
+            box-shadow: inset -15px 0 30px rgba(0,0,0,0.05);
+        }
+
+        .cover-front { background-color: #fff !important; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .gold-text { background: var(--golden); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-family: 'EB Garamond', serif; font-weight: bold; }
+        .title { font-family: 'Dancing Script'; font-size: 24px; color: #1a5f7a; border-bottom: 1px solid rgba(0,0,0,0.1); margin-bottom: 10px; width: 100%; }
+        .text { font-size: 18px; line-height: 1.5; color: #333; text-align: justify; }
+        .footer { text-align: right; color: #a52a2a; font-size: 20px; margin-top: auto; font-family: 'Dancing Script'; }
+
+        #muteBtn {
+            position: fixed; top: 20px; right: 20px; width: 45px; height: 45px;
+            border-radius: 50%; background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px); color: white; border: 1px solid rgba(255,255,255,0.2);
+            cursor: pointer; z-index: 11000;
+        }
+    </style>
+</head>
+<body>
+
+<button id="muteBtn">🔊</button>
+<audio id="flipSound"><source src="https://files.catbox.moe/yqsfzs.mp3" type="audio/mpeg"></audio>
+<audio id="bgMusic" loop><source src="https://files.catbox.moe/9n9g5c.mp3" type="audio/mpeg"></audio>
+
+<div class="wrapper" id="moveBox">
+    <div class="book" id="bookMain">
+        <div class="page cover-front" style="z-index: 0; background-color: #eee !important;">
+            <p style="color: #666; font-size:12px;">With Love Always,</p>
+            <h1 style="color: #000080; font-family: 'EB Garamond', serif;">Nee Anna 💙</h1>
+        </div>
+
+        <div id="pagesContainer"></div>
+
+        <div class="page cover-front active" id="f-cover" style="z-index: 1000;">
+            <div class="page-backside"></div>
+            <p style="font-size: 10px; color: #aaa; letter-spacing:4px; margin-bottom: 20px;">Memories of "SWATHI"</p>
+            <h1 class="gold-text" style="font-size: 24px;">HAPPY BIRTHDAY</h1>
+            <h1 class="gold-text" style="font-size: 48px;">SWATHI</h1>
+            <div style="font-size: 40px; margin: 15px 0;">💙</div>
+            <p style="font-size: 11px; color: #bbb;">Swipe Left to Start</p>
+        </div>
+    </div>
+    <div class="spiral-rings"></div>
+</div>
+
+<script>
+    const data = [
+        ["Happy Birthday Swathi 💙", "Ekkada start cheyyalo ardham kavatledhu Kani start ayte chestunna online lo rayadam, endukante mana story simple kaadu… chala special kabatti. manam IT Tower lo strangers laaga kalisina bindu akka valla chinna group create chesukoni koncham close ayyam , Swarangiri trip valla okariki okaram gang mottam heart lo places ichukunnam as friends laaga."],
+        ["Memories", "Aa trip gurinchi Narendhar sir class lo matladamani cheppinappudu andariki emotions control kakunda bayataki vachayi. Bindu akka edchindi, vyshu edchindi andaru edcharu oka nuvvu Nenu tappa nenu adi observe chesa."],
+        ["Strength", "Kani nuvvu matram nee kallalo unna baadha ni okka sari kuda bayataki chupinchaledu monna nuvvu aligina kooda face lo ah chiru navvu alage undi. Appude naku ardham ayyindi, nuvvu kooda naa lage strongest person from the heart ani."],
+        ["Little Sister", "kani na first impression gattiga nuvvu strong ani telisinappude kaligindi Ee ammayi blood relation kaakapoyina naaku chelli laaga untundi ani appude naku nenu cheppukunna. Appatti nundi nuvvu naaku just friend kaadu, na life lo oka special person ga aypoyav as a sister ga."],
+        ["Coincidence?", "Mana navvulu, mana memes, mana crazy talks… Prathi sari manam oka vidham ga alochinchadam, okate mata sudden ga bayatki maatladadam adi coincidence kaadu Swathi, adi mana connection."],
+        ["Connection", "Rathnamala topic tho nannu eppudu navvinchadam naaku chala istam adi fake ani telisina kavalani Egatali cheyadam. Nannu 'Yesu' anna prathi sari nenu lopala navvukunta ippudu kooda navvutune rastunna . Neelo nannu nenu chuskunna endukante nenu kooda na friends ni nee lage edipista kabatti."],
+        ["Home Feeling", "First time ma intiki vachinappudu antha comfert ga levu but 2nd time Maa intiki vachinappudumatram ma intlo oka chinna chelli laaga tirigav, panulu taka taka meeda veskoni chesesav. Relation ante blood tho kaadu, manam ichina place tho create avthundi ani nirupincha moment adi."],
+        ["The Keychain", "Asalu Pistol game nenu adatha ante andaru nannu vekkirincharu but i know nakunna confidance and nee meeda unna ee chinni prema game lo 6 chances lo 4 balloons blast chesi ichina aa keychain naaku oka memory kaadu, oka emotion. ah moment ni life lo asalu marchiponu."],
+        ["The Promise", "Nuvvu eppudu nee edupu ni apukunnavo… kani nenu appude decide ayyanu — Ee ammayi okka roju edusthundi kani aa roju nenu kachitanga pakkane untanu ani."],
+        ["Universe of Love 💙", "Ippudu idi chaduvuthunnappudu nee kallu lo neellu tirugutunnayi kada? Control cheyyaku. Okati gurthupettuko — aa edupu lo kuda nuvvu lonely kaadu, nee pakkane okkadu untadu. Happy Birthday Once Again!"],
+        ["THE GIFT", "Eppudu anta kada Edo Oka roju Gukka petti edustav ani adi ee roje kani avvi eduputho kaadu anandam tho vastunnavi. Pratisari anna Dairy Ivvava ani Adugutunde danivi kada Idi Teesuko mundu Next Inkonni Days Lo vastadi Dairy Ippati Varaku E memories ni Kapaduko"]
+    ];
+
+    const container = document.getElementById('pagesContainer');
+    const totalPages = data.length;
+    const allPages = [];
+
+    // Initialize Pages
+    data.forEach((item, i) => {
+        const p = document.createElement('div');
+        p.className = 'page';
+        p.id = `page-${i}`;
+        p.style.zIndex = totalPages - i;
+        const footerText = (i === totalPages - 1) ? '<div class="footer">— Nee Anna 💙</div>' : '';
+        p.innerHTML = `<div class="page-backside"></div><div class="title">${item[0]}</div><div class="text">${item[1]}</div>${footerText}`;
+        container.appendChild(p);
+        allPages.push(p);
+    });
+
+    const cover = document.getElementById('f-cover');
+    let currentIndex = 0; // 0 is cover, 1+ are pages
+    let startX = 0;
+
+    function updatePageStates() {
+        // Reset all
+        cover.classList.remove('active');
+        allPages.forEach(p => p.classList.remove('active'));
+
+        // Logic for Z-Index and Activity
+        if (currentIndex === 0) {
+            cover.classList.add('active');
+            cover.style.zIndex = 1000;
+        } else {
+            cover.style.zIndex = 500; // Sent to back
+            if (currentIndex <= totalPages) {
+                allPages[currentIndex - 1].classList.add('active');
+            } else {
+                // At the very end (back cover)
+                allPages[totalPages - 1].classList.add('active');
+            }
+        }
+
+        // Adjust Z-index for all pages to ensure the top one is always on top
+        allPages.forEach((p, i) => {
+            if (i < currentIndex - 1) {
+                p.style.zIndex = 500 + i; // Left side stack
+            } else if (i === currentIndex - 1) {
+                p.style.zIndex = 999; // Top page on left
+            } else {
+                p.style.zIndex = totalPages - i; // Right side stack
+            }
+        });
+    }
+
+    function flipNext() {
+        if (currentIndex > totalPages) return;
+        
+        let target = (currentIndex === 0) ? cover : allPages[currentIndex - 1];
+        if (!target.classList.contains('flipped')) {
+            target.classList.add('flipped');
+            if (currentIndex === 0) document.getElementById('moveBox').classList.add('opened');
+            
+            document.getElementById('flipSound').currentTime = 0;
+            document.getElementById('flipSound').play();
+            if (document.getElementById('bgMusic').paused) document.getElementById('bgMusic').play();
+
+            currentIndex++;
+            setTimeout(updatePageStates, 600); // Sync z-index at mid-flip
+        }
+    }
+
+    function flipBack() {
+        if (currentIndex === 0) return;
+
+        currentIndex--;
+        let target = (currentIndex === 0) ? cover : allPages[currentIndex];
+        
+        target.classList.remove('flipped');
+        if (currentIndex === 0) document.getElementById('moveBox').classList.remove('opened');
+        
+        document.getElementById('flipSound').currentTime = 0;
+        document.getElementById('flipSound').play();
+        
+        updatePageStates();
+    }
+
+    // Touch & Mouse
+    document.addEventListener('touchstart', e => startX = e.touches[0].clientX);
+    document.addEventListener('touchend', e => {
+        let diff = startX - e.changedTouches[0].clientX;
+        if (diff > 50) flipNext();
+        else if (diff < -50) flipBack();
+    });
+    document.addEventListener('mousedown', e => { if(!e.target.closest('#muteBtn')) startX = e.clientX; });
+    document.addEventListener('mouseup', e => {
+        if(e.target.closest('#muteBtn')) return;
+        let diff = startX - e.clientX;
+        if (diff > 50) flipNext();
+        else if (diff < -50) flipBack();
+    });
+
+    document.getElementById('muteBtn').onclick = () => {
+        const bg = document.getElementById('bgMusic');
+        bg.muted = !bg.muted;
+        document.getElementById('muteBtn').innerText = bg.muted ? "🔇" : "🔊";
+    };
+
+    // Parallax
+    document.addEventListener('mousemove', (e) => {
+        let x = (window.innerWidth / 2 - e.pageX) / 100;
+        let y = (window.innerHeight / 2 - e.pageY) / 100;
+        document.getElementById('moveBox').style.transform = 
+            (currentIndex > 0 ? `translateX(150px) ` : `translateX(0px) `) + 
+            `rotateY(${x}deg) rotateX(${y}deg)`;
+    });
+
+    updatePageStates(); // Initialize
+</script>
+</body>
+</html>
